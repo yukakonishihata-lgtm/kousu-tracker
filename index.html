@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工数トラッカー</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Hiragino Sans',sans-serif;background:#f0f4ff;min-height:100vh;padding:20px 16px}
+.app{max-width:480px;margin:0 auto}
+.header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.htitle{font-size:18px;font-weight:700;color:#1e293b}
+.hsub{font-size:12px;color:#94a3b8}
+.badge-run{display:inline-flex;align-items:center;gap:5px;background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:600;margin-left:auto}
+.dot-pulse{width:6px;height:6px;border-radius:50%;background:#22c55e;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadein{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.sc{background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:12px;padding:12px 14px;color:#fff}
+.sl{font-size:11px;opacity:.8;margin-bottom:3px}
+.sv{font-size:22px;font-weight:700}
+.sv span{font-size:13px;font-weight:400}
+.tabs{display:flex;gap:4px;margin-bottom:12px}
+.tab{flex:1;padding:8px 4px;font-size:12px;font-weight:400;background:transparent;color:#64748b;border:1px solid transparent;border-radius:8px;cursor:pointer;transition:all .15s}
+.tab.on{background:#fff;color:#6366f1;border-color:#e0e7ff;font-weight:700;box-shadow:0 1px 4px rgba(99,102,241,.1)}
+.card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(99,102,241,.08);margin-bottom:14px}
+label{font-size:12px;color:#64748b;display:block;margin-bottom:5px}
+select,input[type=text],input[type=date],input[type=time]{width:100%;padding:9px 11px;border-radius:10px;border:1.5px solid #e2e8f0;font-size:14px;color:#1e293b;background:#fff;height:38px;font-family:inherit}
+select:focus,input:focus{outline:none;border-color:#6366f1}
+.row{margin-bottom:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.timer{text-align:center;font-family:monospace;font-size:44px;font-weight:700;color:#cbd5e1;padding:14px 0 18px;letter-spacing:1px;transition:color .3s}
+.timer.run{color:#6366f1}
+.btn-main{width:100%;height:46px;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s;font-family:inherit}
+.btn-main:active{transform:scale(.97)}
+.btn-go{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 4px 12px rgba(34,197,94,.3)}
+.btn-stop{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;box-shadow:0 4px 12px rgba(239,68,68,.3)}
+.btn-add{width:100%;height:42px;border:none;border-radius:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 12px rgba(99,102,241,.3)}
+.btn-add:disabled{opacity:.5;cursor:not-allowed}
+.sync-note{text-align:center;font-size:12px;color:#a78bfa;margin-top:8px;min-height:18px}
+.preview{background:#f0f4ff;border-radius:8px;padding:8px 12px;font-size:13px;color:#6366f1;margin-bottom:12px}
+.log-item{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:13px;flex-wrap:wrap}
+.log-item:last-child{border-bottom:none}
+.log-proj{font-weight:700;color:#6366f1;min-width:100px}
+.log-time{color:#64748b;font-family:monospace;font-size:12px}
+.log-h{font-weight:700;margin-left:auto}
+.log-del{background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:16px;padding:0 2px}
+.log-del:hover{color:#ef4444}
+.log-note{color:#94a3b8;font-size:12px;flex-basis:100%;padding-left:14px}
+.badge-ok{background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:999px;font-size:10px;padding:2px 7px;font-weight:600}
+.badge-pending{background:#fef9c3;color:#a16207;border:1px solid #fde047;border-radius:999px;font-size:10px;padding:2px 7px;font-weight:600}
+.badge-err{background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:999px;font-size:10px;padding:2px 7px;font-weight:600}
+.empty{text-align:center;padding:2rem;color:#cbd5e1;font-size:14px}
+.notion-link{text-align:center;font-size:12px;margin-top:4px}
+.notion-link a{color:#6366f1;text-decoration:none;font-weight:600}
+.toast{position:fixed;top:16px;right:16px;z-index:9999;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;color:#fff;animation:fadein .2s ease;pointer-events:none;display:none}
+.toast.show{display:block}
+.t-ok{background:#22c55e}
+.t-err{background:#ef4444}
+.spin{animation:spin .8s linear infinite;display:inline-block}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div id="toast" class="toast"></div>
+
+<div class="header">
+  <div class="logo">🕐</div>
+  <div>
+    <div class="htitle">工数トラッカー</div>
+    <div class="hsub">Notion 自動同期</div>
+  </div>
+  <span id="badge-run" class="badge-run" style="display:none">
+    <span class="dot-pulse"></span>計測中
+  </span>
+</div>
+
+<div class="summary">
+  <div class="sc"><div class="sl">今日の合計</div><div class="sv" id="s-total">0.0<span>h</span></div></div>
+  <div class="sc"><div class="sl">作業件数</div><div class="sv" id="s-count">0<span>件</span></div></div>
+  <div class="sc"><div class="sl">Notion同期</div><div class="sv" id="s-sync">0<span>件</span></div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" onclick="switchTab('timer',this)">⏱ タイマー</button>
+  <button class="tab" onclick="switchTab('manual',this)">✏️ 手動入力</button>
+  <button class="tab" onclick="switchTab('log',this)">📋 ログ <span id="lc"></span></button>
+</div>
+
+<!-- タイマー -->
+<div id="tab-timer">
+  <div class="card">
+    <div class="row"><label>プロジェクト</label><select id="t-proj"></select></div>
+    <div class="row"><label>メモ（任意）</label><input type="text" id="t-note" placeholder="作業内容..."></div>
+    <div class="timer" id="timer-disp">00:00:00</div>
+    <button class="btn-main btn-go" id="btn-main" onclick="toggleTimer()">▶ 開始</button>
+    <div class="sync-note" id="sync-note"></div>
+  </div>
+</div>
+
+<!-- 手動入力 -->
+<div id="tab-manual" style="display:none">
+  <div class="card">
+    <div class="row"><label>プロジェクト</label><select id="m-proj"></select></div>
+    <div class="row"><label>日付</label><input type="date" id="m-date"></div>
+    <div class="two row">
+      <div><label>開始</label><input type="time" id="m-start"></div>
+      <div><label>終了</label><input type="time" id="m-end"></div>
+    </div>
+    <div class="row"><label>メモ（任意）</label><input type="text" id="m-note" placeholder="作業内容..."></div>
+    <div id="m-preview" style="display:none" class="preview"></div>
+    <button class="btn-add" id="btn-add" onclick="addManual()">＋ Notionに追加</button>
+    <div class="sync-note" id="m-sync-note"></div>
+  </div>
+</div>
+
+<!-- ログ -->
+<div id="tab-log" style="display:none">
+  <div class="card" id="log-list"><div class="empty">📭 まだ記録がありません</div></div>
+</div>
+
+<div class="notion-link">
+  <a href="https://app.notion.com/p/39145b1165528118a5d3db7b6bf7f069" target="_blank">📝 Notionで工数トラッカーを開く →</a>
+</div>
+
+</div>
+<script>
+const WORK_LOG_DS="48200437-0d63-4f0e-97c6-985e6ee4d5f7";
+const PROJECTS=[
+  {id:"39145b11-6552-8135-bcf6-eb963c372b11",name:"プロジェクトA"},
+  {id:"39145b11-6552-81ca-abea-fb0f1e4c3cf5",name:"プロジェクトB"},
+  {id:"39145b11-6552-810a-976f-f91bacdc3231",name:"プロジェクトC"},
+];
+let running=false,startMs=null,timerInterval=null,log=[];
+function pad(n){return String(n).padStart(2,"0")}
+function fmtMs(ms){const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);return`${pad(h)}:${pad(m)}:${pad(s)}`}
+function toHHMM(d){return`${pad(d.getHours())}:${pad(d.getMinutes())}`}
+function toISO(d){return d.toISOString().slice(0,10)}
+function today(){return toISO(new Date())}
+function switchTab(id,btn){
+  ['timer','manual','log'].forEach(t=>document.getElementById('tab-'+t).style.display=t===id?'':'none');
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(id==='log')renderLog();
+}
+function initSelects(){
+  ['t-proj','m-proj'].forEach(id=>{
+    document.getElementById(id).innerHTML=PROJECTS.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  });
+}
+function showToast(msg,type){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className=`toast show t-${type}`;
+  setTimeout(()=>el.className='toast',3200);
+}
+function updateSummary(){
+  const tl=log.filter(e=>e.date===today());
+  const total=tl.reduce((s,e)=>s+e.hours,0);
+  document.getElementById('s-total').innerHTML=`${total.toFixed(1)}<span>h</span>`;
+  document.getElementById('s-count').innerHTML=`${tl.length}<span>件</span>`;
+  document.getElementById('s-sync').innerHTML=`${log.filter(e=>e.synced).length}<span>件</span>`;
+  document.getElementById('lc').textContent=log.length>0?`(${log.length})`:'';
+}
+async function sendToNotion(entry){
+  const pageUrl=`https://app.notion.com/p/${entry.projectId.replace(/-/g,'')}`;
+  const prompt=`Notionの Work Log データベース（data source ID: ${WORK_LOG_DS}）に以下の工数記録を1件追加してください。\n作業名: "${entry.note||entry.projectName+' 作業'}"\nプロジェクト（リレーション）: ${pageUrl}\n日付: ${entry.date}\n開始時刻: ${entry.startHHMM}\n終了時刻: ${entry.endHHMM}\n工数（h）: ${entry.hours}\nメモ: "${entry.note||''}"\nnotion-create-pages ツールを使い、parent を data_source_id="${WORK_LOG_DS}" として作成してください。`;
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-6",max_tokens:1000,
+        mcp_servers:[{type:"url",url:"https://mcp.notion.com/mcp",name:"notion"}],
+        messages:[{role:"user",content:prompt}]
+      })
+    });
+    const data=await res.json();
+    return data.stop_reason==="end_turn"||data.content?.some(b=>b.type==="text"&&(b.text.includes("作成")||b.text.includes("Created")));
+  }catch{return false}
+}
+function toggleTimer(){if(!running)startTimer();else stopTimer()}
+function startTimer(){
+  startMs=Date.now();running=true;
+  document.getElementById('badge-run').style.display='';
+  const btn=document.getElementById('btn-main');
+  btn.className='btn-main btn-stop';btn.textContent='⏹ 終了して保存';
+  document.getElementById('t-proj').disabled=true;
+  document.getElementById('t-note').disabled=true;
+  document.getElementById('timer-disp').className='timer run';
+  timerInterval=setInterval(()=>{document.getElementById('timer-disp').textContent=fmtMs(Date.now()-startMs)},1000);
+}
+async function stopTimer(){
+  clearInterval(timerInterval);const endMs=Date.now();running=false;
+  document.getElementById('badge-run').style.display='none';
+  const btn=document.getElementById('btn-main');
+  btn.className='btn-main btn-go';btn.textContent='▶ 開始';
+  document.getElementById('timer-disp').textContent='00:00:00';
+  document.getElementById('timer-disp').className='timer';
+  document.getElementById('t-proj').disabled=false;
+  document.getElementById('t-note').disabled=false;
+  const proj=PROJECTS.find(p=>p.id===document.getElementById('t-proj').value);
+  const note=document.getElementById('t-note').value.trim();
+  const start=new Date(startMs),end=new Date(endMs);
+  const hours=Math.round((endMs-startMs)/360000)/10;
+  const entry={id:'e'+Date.now(),projectId:proj.id,projectName:proj.name,date:toISO(start),startHHMM:toHHMM(start),endHHMM:toHHMM(end),hours,note,synced:false,syncFailed:false};
+  log.push(entry);document.getElementById('t-note').value='';
+  updateSummary();renderLog();
+  const sn=document.getElementById('sync-note');
+  sn.innerHTML='⟳ Notionに送信中...';
+  const ok=await sendToNotion(entry);
+  entry.synced=ok;entry.syncFailed=!ok;
+  sn.innerHTML=ok?'<span style="color:#22c55e">✓ Notionに記録しました</span>':'<span style="color:#ef4444">送信に失敗しました</span>';
+  setTimeout(()=>sn.innerHTML='',4000);
+  showToast(ok?'Notionに記録しました ✓':'Notion送信失敗',ok?'ok':'err');
+  updateSummary();renderLog();
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  ['m-start','m-end','m-date'].forEach(id=>document.getElementById(id).addEventListener('change',updatePreview));
+});
+function updatePreview(){
+  const d=document.getElementById('m-date').value,s=document.getElementById('m-start').value,e=document.getElementById('m-end').value;
+  const prev=document.getElementById('m-preview');
+  if(d&&s&&e){const h=(new Date(`${d}T${e}`)-new Date(`${d}T${s}`))/3600000;prev.style.display='';prev.textContent=h>0?`作業時間: ${h.toFixed(1)}h（${s} → ${e}）`:'終了は開始より後にしてください';}
+  else prev.style.display='none';
+}
+async function addManual(){
+  const pid=document.getElementById('m-proj').value,d=document.getElementById('m-date').value,s=document.getElementById('m-start').value,e=document.getElementById('m-end').value,note=document.getElementById('m-note').value.trim();
+  if(!d||!s||!e){showToast('日付・開始・終了を入力してください','err');return}
+  const sm=new Date(`${d}T${s}`).getTime(),em=new Date(`${d}T${e}`).getTime();
+  if(em<=sm){showToast('終了は開始より後にしてください','err');return}
+  const hours=Math.round((em-sm)/360000)/10;
+  const proj=PROJECTS.find(p=>p.id===pid);
+  const entry={id:'e'+Date.now(),projectId:proj.id,projectName:proj.name,date:d,startHHMM:s,endHHMM:e,hours,note,synced:false,syncFailed:false};
+  log.push(entry);document.getElementById('m-note').value='';
+  updateSummary();renderLog();
+  const btn=document.getElementById('btn-add');btn.disabled=true;
+  const sn=document.getElementById('m-sync-note');sn.innerHTML='⟳ Notionに送信中...';
+  const ok=await sendToNotion(entry);
+  entry.synced=ok;entry.syncFailed=!ok;btn.disabled=false;
+  sn.innerHTML=ok?'<span style="color:#22c55e">✓ Notionに記録しました</span>':'<span style="color:#ef4444">送信に失敗しました</span>';
+  setTimeout(()=>sn.innerHTML='',4000);
+  showToast(ok?'Notionに記録しました ✓':'Notion送信失敗',ok?'ok':'err');
+  updateSummary();renderLog();
+}
+function renderLog(){
+  const el=document.getElementById('log-list');
+  if(!log.length){el.innerHTML='<div class="empty">📭 まだ記録がありません</div>';return}
+  el.innerHTML=[...log].reverse().map(e=>`
+    <div class="log-item">
+      <span class="log-proj">${e.projectName}</span>
+      <span class="log-time">${e.startHHMM}→${e.endHHMM}</span>
+      <span class="log-h">${e.hours.toFixed(1)}h</span>
+      <span class="${e.synced?'badge-ok':e.syncFailed?'badge-err':'badge-pending'}">${e.synced?'✓ Notion':e.syncFailed?'送信失敗':'同期中'}</span>
+      <button class="log-del" onclick="delEntry('${e.id}')">×</button>
+      ${e.note?`<span class="log-note">${e.note}</span>`:''}
+    </div>`).join('');
+}
+function delEntry(id){log=log.filter(e=>e.id!==id);updateSummary();renderLog()}
+(function init(){
+  initSelects();
+  const now=new Date();
+  document.getElementById('m-date').value=toISO(now);
+  document.getElementById('m-start').value=`${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const e1=new Date(now.getTime()+3600000);
+  document.getElementById('m-end').value=`${pad(e1.getHours())}:${pad(e1.getMinutes())}`;
+  updateSummary();
+})();
+</script>
+</body>
+</html>
